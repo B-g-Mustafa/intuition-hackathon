@@ -1,0 +1,15 @@
+{
+  "name": "food-order-websocket-server",
+  "version": "1.0.0",
+  "description": "WebSocket server for food ordering kiosk system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["websocket", "kiosk", "food-ordering"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.14.2"
+  }
+}

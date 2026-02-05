@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍔 Food Kiosk</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Connection Status -->
+    <div id="connection-status" class="disconnected">
+      <span id="status-text">Connecting...</span>
+    </div>
+
+    <!-- Main Content Area -->
+    <main id="main-content">
+      <!-- Screens will be rendered here by JavaScript -->
+    </main>
+
+    <!-- QR Code Overlay (shown when session is active) -->
+    <div id="qr-overlay" class="hidden">
+      <div class="qr-container">
+        <h2>📱 Scan to Order</h2>
+        <div id="qr-code"></div>
+        <p>Session: <span id="session-id">------</span></p>
+        <p class="qr-hint">Use your phone camera to scan</p>
+      </div>
+    </div>
+
+    <!-- Phone Connected Indicator -->
+    <div id="phone-indicator" class="hidden">
+      <span>📱 Phone Connected</span>
+    </div>
+  </div>
+
+  <!-- Load scripts in order -->
+  <script src="../shared/menu-schema.js"></script>
+  <script src="ws-client.js"></script>
+  <script src="menu.js"></script>
+  <script src="kiosk.js"></script>
+</body>
+</html>

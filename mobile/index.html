@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1A1A2E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>🍔 Food Order - Mobile</title>
+  
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Connection Screen (shown when not connected) -->
+    <div id="connect-screen" class="screen">
+      <div class="connect-container">
+        <div class="app-icon">🍔</div>
+        <h1>Food Ordering</h1>
+        <p class="subtitle">Enter the session code from the kiosk</p>
+        
+        <div class="input-group">
+          <input 
+            type="text" 
+            id="session-input" 
+            placeholder="ABCDEF" 
+            maxlength="6" 
+            autocomplete="off"
+            autocapitalize="characters"
+          >
+          <button id="connect-btn" class="btn btn-primary">Connect</button>
+        </div>
+        
+        <p id="connect-error" class="error-message hidden"></p>
+      </div>
+    </div>
+    
+    <!-- Main App Screen (shown when connected) -->
+    <div id="main-screen" class="screen hidden">
+      <!-- Header -->
+      <header id="app-header">
+        <span class="connection-dot connected"></span>
+        <span id="header-title">Connected</span>
+        <button id="voice-toggle" class="voice-btn" aria-label="Toggle Voice">
+          🔊
+        </button>
+      </header>
+      
+      <!-- Content Area -->
+      <main id="content-area">
+        <!-- Screen content rendered by JavaScript -->
+      </main>
+      
+      <!-- Voice Agent Panel -->
+      <div id="voice-panel">
+        <div id="voice-text">
+          Say a command or tap a button
+        </div>
+        <button id="speak-btn" class="mic-btn" aria-label="Speak">
+          🎤
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Load scripts in order -->
+  <script src="../shared/menu-schema.js"></script>
+  <script src="ws-client.js"></script>
+  <script src="voice-agent.js"></script>
+  <script src="app.js"></script>
+  
+  <!-- Register Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(reg => console.log('Service Worker registered'))
+        .catch(err => console.log('Service Worker registration failed:', err));
+    }
+  </script>
+</body>
+</html>
