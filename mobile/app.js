@@ -324,7 +324,10 @@
    * Render items for selected category
    */
   function renderItems() {
-    const category = getCategoryById(currentState.selectedCategory);
+    const categories = menuData?.categories || [];
+    const selectedCategoryId = currentState.selectedCategory || (categories[0]?.id || null);
+    const category = getCategoryById(selectedCategoryId);
+    const cartCount = getCartCount();
     
     if (!category) {
       renderCategories();
@@ -332,7 +335,23 @@
     }
     
     contentArea.innerHTML = `
-      <h2 class="screen-title">${category.icon} ${category.name}</h2>
+      <div class="mobile-split-header">
+        <h2 class="screen-title">${category.icon} ${category.name}</h2>
+        <button class="cart-btn" data-action="VIEW_CART">
+          🛒 ${cartCount > 0 ? `(${cartCount})` : ''}
+        </button>
+      </div>
+      
+      <!-- Category tabs for quick switching -->
+      <div class="category-tabs">
+        ${categories.map(cat => `
+          <button class="category-tab ${cat.id === selectedCategoryId ? 'active' : ''}" 
+                  data-category="${cat.id}">
+            ${cat.icon}
+          </button>
+        `).join('')}
+      </div>
+      
       <div class="action-buttons">
         ${category.items.map((item, i) => `
           <div class="item-card" data-item="${item.id}">
@@ -343,9 +362,17 @@
             <div class="item-price">${formatPrice(item.price)}</div>
           </div>
         `).join('')}
-        <button class="btn btn-outline" data-action="GO_BACK">Back</button>
       </div>
     `;
+  }
+  
+  /**
+   * Get cart item count
+   * @returns {number}
+   */
+  function getCartCount() {
+    if (!currentState || !currentState.cart) return 0;
+    return currentState.cart.reduce((sum, item) => sum + item.quantity, 0);
   }
   
   /**

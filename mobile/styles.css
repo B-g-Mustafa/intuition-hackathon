@@ -488,3 +488,61 @@ html, body {
   font-size: 4rem;
   margin-bottom: var(--spacing-sm);
 }
+
+/* ================================================
+   MOBILE SPLIT HEADER & CATEGORY TABS
+   ================================================ */
+.mobile-split-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.mobile-split-header .screen-title {
+  font-size: 1.5rem;
+}
+
+.cart-btn {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  background-color: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.cart-btn:active {
+  transform: scale(0.95);
+}
+
+/* Category tabs for quick switching */
+.category-tabs {
+  display: flex;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+  overflow-x: auto;
+  padding-bottom: var(--spacing-xs);
+}
+
+.category-tab {
+  flex-shrink: 0;
+  padding: var(--spacing-sm);
+  background-color: var(--surface-light);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.1s;
+}
+
+.category-tab.active {
+  border-color: var(--primary);
+  background-color: var(--surface);
+}
+
+.category-tab:active {
+  transform: scale(0.95);
+}

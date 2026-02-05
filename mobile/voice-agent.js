@@ -85,6 +85,10 @@ const VoiceAgent = (function() {
     'add more': 'ADD_MORE',
     'more': 'ADD_MORE',
     'continue': 'ADD_MORE',
+    'view cart': 'VIEW_CART',
+    'cart': 'VIEW_CART',
+    'my cart': 'VIEW_CART',
+    'show cart': 'VIEW_CART',
     
     // Payment
     'card': 'SELECT_PAYMENT:card',
@@ -197,9 +201,9 @@ const VoiceAgent = (function() {
         const category = getCategoryById(state.selectedCategory);
         if (category) {
           const itemNames = category.items.map(i => i.name).join(', ');
-          return `Available items are: ${itemNames}. Say an item name to select it.`;
+          return `You are in ${category.name}. Available items are: ${itemNames}. Say an item name to select it. You can also say a category name to switch, or say 'cart' to view your cart.`;
         }
-        return "Select an item from the list.";
+        return "Select an item from the list. Say 'cart' to view your cart.";
       }
       
       case 'confirm': {

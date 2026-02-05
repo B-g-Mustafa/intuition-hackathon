@@ -1,6 +1,7 @@
 /**
  * Main Kiosk Application
  * Controls the kiosk UI and handles user interactions
+ * Supports lock mode when phone is connected (kiosk becomes read-only mirror)
  */
 
 (function() {
@@ -13,12 +14,13 @@
   const qrOverlay = document.getElementById('qr-overlay');
   const qrCodeContainer = document.getElementById('qr-code');
   const sessionIdDisplay = document.getElementById('session-id');
-  const phoneIndicator = document.getElementById('phone-indicator');
+  const assistedModeBanner = document.getElementById('assisted-mode-banner');
+  const kioskLockOverlay = document.getElementById('kiosk-lock-overlay');
   
   // State
   let currentState = null;
   let menuData = null;
-  let phoneConnected = false;
+  let isRemoteControlled = false; // True when phone is connected - kiosk becomes read-only
   
   /**
    * Initialize the kiosk application
@@ -39,7 +41,7 @@
     // Connect to WebSocket server
     KioskWSClient.connect();
     
-    // Set up event delegation for buttons
+    // Set up event delegation for buttons (respects lock mode)
     mainContent.addEventListener('click', handleClick);
   }
   
@@ -79,21 +81,48 @@
   }
   
   /**
-   * Handle phone connection
+   * Handle phone connection - LOCK the kiosk
    */
   function handlePhoneConnected() {
-    phoneConnected = true;
-    phoneIndicator.classList.remove('hidden');
-    console.log('📱 Phone connected');
+    isRemoteControlled = true;
+    console.log('📱 Phone connected - Kiosk entering LOCK mode');
+    
+    // Show assisted mode banner
+    assistedModeBanner.classList.remove('hidden');
+    
+    // Show lock overlay to block touch input
+    kioskLockOverlay.classList.remove('hidden');
+    
+    // Hide QR overlay since phone is now connected
+    qrOverlay.classList.add('hidden');
   }
   
   /**
-   * Handle phone disconnection
+   * Handle phone disconnection - UNLOCK the kiosk
    */
   function handlePhoneDisconnected() {
-    phoneConnected = false;
-    phoneIndicator.classList.add('hidden');
-    console.log('📱 Phone disconnected');
+    isRemoteControlled = false;
+    console.log('📱 Phone disconnected - Kiosk entering UNLOCKED mode');
+    
+    // Hide assisted mode banner
+    assistedModeBanner.classList.add('hidden');
+    
+    // Hide lock overlay
+    kioskLockOverlay.classList.add('hidden');
+    
+    // Show QR overlay again
+    qrOverlay.classList.remove('hidden');
+    
+    // Reset to welcome screen (server will also send this)
+    currentState = {
+      currentScreen: 'welcome',
+      selectedCategory: null,
+      selectedItem: null,
+      cart: [],
+      orderNumber: null,
+      paymentMethod: null
+    };
+    renderScreen();
   }
   
   /**
@@ -118,7 +147,6 @@
    */
   function handleError(message) {
     console.error('Error:', message);
-    alert('Error: ' + message);
   }
   
   /**
@@ -139,20 +167,17 @@
     
     // Use qrcode-generator library (loaded from CDN)
     if (typeof qrcode !== 'undefined') {
-      // Create QR code using qrcode-generator library
-      const qr = qrcode(0, 'M'); // Type 0 = auto, Error correction M
+      const qr = qrcode(0, 'M');
       qr.addData(mobileUrl);
       qr.make();
       
-      // Create image from QR code
       const qrImg = document.createElement('img');
-      qrImg.src = qr.createDataURL(6, 4); // cell size 6, margin 4
+      qrImg.src = qr.createDataURL(6, 4);
       qrImg.alt = 'Scan this QR code with your phone';
       qrImg.style.display = 'block';
       qrImg.style.borderRadius = '8px';
       qrCodeContainer.appendChild(qrImg);
     } else {
-      // Fallback: show URL as text (should not happen if CDN loads)
       console.error('QR code library not loaded!');
       qrCodeContainer.innerHTML = `
         <div style="padding: 20px; background: white; border-radius: 8px;">
@@ -162,6 +187,15 @@
         </div>
       `;
     }
+  }
+  
+  /**
+   * Get cart item count
+   * @returns {number}
+   */
+  function getCartCount() {
+    if (!currentState || !currentState.cart) return 0;
+    return currentState.cart.reduce((sum, item) => sum + item.quantity, 0);
   }
   
   /**
@@ -175,31 +209,20 @@
     
     const screen = currentState.currentScreen;
     
-    switch (screen) {
-      case 'welcome':
-        renderWelcomeScreen();
-        break;
-      case 'category':
-        renderCategoryScreen();
-        break;
-      case 'items':
-        renderItemsScreen();
-        break;
-      case 'confirm':
-        renderConfirmScreen();
-        break;
-      case 'cart':
-        renderCartScreen();
-        break;
-      case 'payment':
-        renderPaymentScreen();
-        break;
-      case 'complete':
-        renderCompleteScreen();
-        break;
-      default:
-        renderWelcomeScreen();
+    // Welcome screen is separate
+    if (screen === 'welcome') {
+      renderWelcomeScreen();
+      return;
     }
+    
+    // Order complete is separate
+    if (screen === 'complete') {
+      renderCompleteScreen();
+      return;
+    }
+    
+    // All other screens use McDonald's-style split layout
+    renderSplitLayout();
   }
   
   /**
@@ -219,112 +242,167 @@
   }
   
   /**
-   * Render Category Selection Screen
+   * Render McDonald's-style split layout with persistent categories
    */
-  function renderCategoryScreen() {
+  function renderSplitLayout() {
     const categories = menuData?.categories || [];
+    const selectedCategoryId = currentState.selectedCategory || (categories[0]?.id || null);
+    const selectedCategory = getCategoryById(selectedCategoryId);
+    const cartCount = getCartCount();
     
     mainContent.innerHTML = `
-      <div class="screen">
-        <h1 class="screen-title">SELECT CATEGORY</h1>
-        <div class="button-container">
-          ${MenuRenderer.renderCategories(categories)}
-          <button class="btn btn-outline" data-action="GO_BACK">Back</button>
+      <div class="split-layout">
+        <!-- Left Sidebar: Categories -->
+        <nav class="category-sidebar">
+          ${categories.map(cat => `
+            <button class="category-sidebar-item ${cat.id === selectedCategoryId ? 'active' : ''}" 
+                    data-category="${cat.id}">
+              <span class="cat-icon">${cat.icon}</span>
+              <span>${cat.name}</span>
+            </button>
+          `).join('')}
+        </nav>
+        
+        <!-- Right Panel: Items -->
+        <div class="items-panel">
+          <div class="items-panel-header">
+            <h1 class="items-panel-title">
+              ${selectedCategory ? `${selectedCategory.icon} ${selectedCategory.name}` : 'Menu'}
+            </h1>
+            <button class="cart-summary-btn" data-action="VIEW_CART">
+              🛒 Cart
+              ${cartCount > 0 ? `<span class="cart-count">${cartCount}</span>` : ''}
+            </button>
+          </div>
+          
+          <div class="items-grid">
+            ${selectedCategory ? selectedCategory.items.map(item => `
+              <div class="item-grid-card" data-item="${item.id}">
+                <div class="item-emoji">${getItemEmoji(selectedCategory.id)}</div>
+                <div class="item-name">${item.name}</div>
+                <div class="item-description">${item.description}</div>
+                <div class="item-price">${formatPrice(item.price)}</div>
+              </div>
+            `).join('') : '<p>Select a category</p>'}
+          </div>
         </div>
       </div>
+      
+      ${renderModalOverlay()}
     `;
   }
   
   /**
-   * Render Items Screen
+   * Get emoji for item based on category
+   * @param {string} categoryId 
+   * @returns {string}
    */
-  function renderItemsScreen() {
-    const category = getCategoryById(currentState.selectedCategory);
+  function getItemEmoji(categoryId) {
+    const emojis = {
+      burgers: '🍔',
+      fried_chicken: '🍗',
+      sides: '🍟',
+      drinks: '🥤'
+    };
+    return emojis[categoryId] || '🍽️';
+  }
+  
+  /**
+   * Render modal overlay for confirm, cart, payment screens
+   * @returns {string}
+   */
+  function renderModalOverlay() {
+    const screen = currentState.currentScreen;
     
-    if (!category) {
-      renderCategoryScreen();
-      return;
+    if (screen === 'confirm') {
+      const item = getItemById(currentState.selectedItem);
+      if (!item) return '';
+      
+      return `
+        <div class="modal-overlay">
+          <div class="modal-content">
+            <h2 class="modal-title">Add to Order?</h2>
+            <div class="confirm-details">
+              <div class="confirm-item-name">${item.name}</div>
+              <div class="confirm-item-price">${formatPrice(item.price)}</div>
+            </div>
+            <div class="modal-buttons">
+              <button class="btn btn-secondary" data-action="CONFIRM_ITEM">
+                ✓ Add to Cart
+              </button>
+              <button class="btn btn-outline" data-action="CANCEL_ITEM">
+                ✕ Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
     }
     
-    mainContent.innerHTML = `
-      <div class="screen">
-        <h1 class="screen-title">${category.icon} ${category.name.toUpperCase()}</h1>
-        ${MenuRenderer.renderItems(category.items)}
-        <button class="btn btn-outline" data-action="GO_BACK">Back</button>
-      </div>
-    `;
-  }
-  
-  /**
-   * Render Confirm Item Screen
-   */
-  function renderConfirmScreen() {
-    const item = getItemById(currentState.selectedItem);
-    
-    if (!item) {
-      renderItemsScreen();
-      return;
+    if (screen === 'cart') {
+      const cart = currentState.cart || [];
+      const isEmpty = cart.length === 0;
+      const total = calculateCartTotal(cart);
+      
+      return `
+        <div class="modal-overlay">
+          <div class="modal-content">
+            <h2 class="modal-title">🛒 Your Cart</h2>
+            ${isEmpty ? '<div class="empty-cart">Your cart is empty</div>' : `
+              <ul class="cart-list">
+                ${cart.map(cartItem => {
+                  const item = getItemById(cartItem.itemId);
+                  if (!item) return '';
+                  return `
+                    <li class="cart-item">
+                      <span class="cart-item-name">
+                        ${item.name}
+                        <span class="cart-item-qty">x${cartItem.quantity}</span>
+                      </span>
+                      <span class="cart-item-price">${formatPrice(item.price * cartItem.quantity)}</span>
+                    </li>
+                  `;
+                }).join('')}
+              </ul>
+              <div class="cart-total">
+                <span class="cart-total-label">Total: </span>
+                <span class="cart-total-amount">${formatPrice(total)}</span>
+              </div>
+            `}
+            <div class="modal-buttons">
+              ${!isEmpty ? '<button class="btn btn-primary" data-action="CHECKOUT">Checkout</button>' : ''}
+              <button class="btn btn-secondary" data-action="ADD_MORE">Continue Shopping</button>
+            </div>
+          </div>
+        </div>
+      `;
     }
     
-    mainContent.innerHTML = `
-      <div class="screen">
-        <h1 class="screen-title">CONFIRM ITEM</h1>
-        <div class="confirm-details">
-          <div class="confirm-item-name">${item.name}</div>
-          <div class="confirm-item-price">${formatPrice(item.price)}</div>
+    if (screen === 'payment') {
+      return `
+        <div class="modal-overlay">
+          <div class="modal-content">
+            <h2 class="modal-title">💳 Payment</h2>
+            <p class="screen-subtitle" style="text-align: center; margin-bottom: 1rem;">Choose payment method</p>
+            <div class="payment-options">
+              <button class="payment-btn" data-action="SELECT_PAYMENT" data-method="card">
+                <span class="payment-icon">💳</span>
+                Card
+              </button>
+              <button class="payment-btn" data-action="SELECT_PAYMENT" data-method="mobile_pay">
+                <span class="payment-icon">📱</span>
+                Mobile Pay
+              </button>
+            </div>
+            <div class="modal-buttons">
+              <button class="btn btn-outline" data-action="GO_BACK">Back</button>
+            </div>
+          </div>
         </div>
-        <div class="button-container">
-          <button class="btn btn-secondary" data-action="CONFIRM_ITEM">
-            Add to Cart
-          </button>
-          <button class="btn btn-outline" data-action="CANCEL_ITEM">
-            Cancel
-          </button>
-        </div>
-      </div>
-    `;
-  }
-  
-  /**
-   * Render Cart Screen
-   */
-  function renderCartScreen() {
-    const cart = currentState.cart || [];
-    const isEmpty = cart.length === 0;
+      `;
+    }
     
-    mainContent.innerHTML = `
-      <div class="screen">
-        <h1 class="screen-title">🛒 YOUR CART</h1>
-        ${MenuRenderer.renderCart(cart, menuData)}
-        <div class="button-container">
-          ${!isEmpty ? '<button class="btn btn-primary" data-action="CHECKOUT">Checkout</button>' : ''}
-          <button class="btn btn-secondary" data-action="ADD_MORE">Add More Items</button>
-        </div>
-      </div>
-    `;
-  }
-  
-  /**
-   * Render Payment Screen
-   */
-  function renderPaymentScreen() {
-    mainContent.innerHTML = `
-      <div class="screen">
-        <h1 class="screen-title">💳 PAYMENT</h1>
-        <p class="screen-subtitle">Choose payment method</p>
-        <div class="payment-options">
-          <button class="payment-btn" data-action="SELECT_PAYMENT" data-method="card">
-            <span class="payment-icon">💳</span>
-            Card
-          </button>
-          <button class="payment-btn" data-action="SELECT_PAYMENT" data-method="mobile_pay">
-            <span class="payment-icon">📱</span>
-            Mobile Pay
-          </button>
-        </div>
-        <button class="btn btn-outline" data-action="GO_BACK">Back</button>
-      </div>
-    `;
+    return '';
   }
   
   /**
@@ -349,9 +427,18 @@
   
   /**
    * Handle click events via event delegation
+   * RESPECTS LOCK MODE - ignores clicks when phone is connected
    * @param {Event} event 
    */
   function handleClick(event) {
+    // ====== LOCK MODE CHECK ======
+    // If kiosk is being controlled remotely, ignore all local input
+    if (isRemoteControlled) {
+      console.log('🔒 Input blocked - kiosk is in remote control mode');
+      return;
+    }
+    // ==============================
+    
     const target = event.target.closest('[data-action], [data-category], [data-item]');
     if (!target) return;
     
@@ -376,6 +463,13 @@
     // Handle actions
     const action = target.dataset.action;
     if (action) {
+      // Special handling for VIEW_CART
+      if (action === 'VIEW_CART') {
+        // Navigate to cart screen
+        KioskWSClient.send({ type: 'VIEW_CART' });
+        return;
+      }
+      
       const message = { type: action };
       
       // Add payment method if selecting payment

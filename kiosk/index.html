@@ -15,10 +15,29 @@
       <span id="status-text">Connecting...</span>
     </div>
 
+    <!-- Assisted Mode Banner (shown when phone is connected) -->
+    <div id="assisted-mode-banner" class="hidden">
+      <div class="assisted-mode-content">
+        <span class="assisted-icon">📱</span>
+        <div class="assisted-text">
+          <strong>Guided Ordering Active</strong>
+          <span>Being assisted via personal device</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Main Content Area -->
     <main id="main-content">
       <!-- Screens will be rendered here by JavaScript -->
     </main>
+
+    <!-- Kiosk Lock Overlay (blocks touch when phone is connected) -->
+    <div id="kiosk-lock-overlay" class="hidden">
+      <div class="lock-message">
+        <span class="lock-icon">👆</span>
+        <p>Please use your personal device to order</p>
+      </div>
+    </div>
 
     <!-- QR Code Overlay (shown when session is active) -->
     <div id="qr-overlay" class="hidden">
@@ -28,11 +47,6 @@
         <p>Session: <span id="session-id">------</span></p>
         <p class="qr-hint">Use your phone camera to scan</p>
       </div>
-    </div>
-
-    <!-- Phone Connected Indicator -->
-    <div id="phone-indicator" class="hidden">
-      <span>📱 Phone Connected</span>
     </div>
   </div>
 

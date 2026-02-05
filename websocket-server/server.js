@@ -133,7 +133,8 @@ function handleMessage(ws, sessionId, message) {
         session.state.cart.push({ itemId: session.state.selectedItem, quantity: 1 });
       }
       session.state.selectedItem = null;
-      session.state.currentScreen = 'cart';
+      // After adding to cart, return to items screen (split layout stays visible)
+      session.state.currentScreen = 'items';
       break;
 
     case 'CANCEL_ITEM':
@@ -141,8 +142,13 @@ function handleMessage(ws, sessionId, message) {
       session.state.currentScreen = 'items';
       break;
 
+    case 'VIEW_CART':
+      session.state.currentScreen = 'cart';
+      break;
+
     case 'ADD_MORE':
-      session.state.currentScreen = 'category';
+      // Return to items screen (split layout)
+      session.state.currentScreen = 'items';
       break;
 
     case 'CHECKOUT':
