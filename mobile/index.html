@@ -16,26 +16,17 @@
 </head>
 <body>
   <div id="app">
-    <!-- Connection Screen (shown when not connected) -->
+    <!-- Connection Screen (shown when connecting or error) -->
     <div id="connect-screen" class="screen">
       <div class="connect-container">
         <div class="app-icon">🍔</div>
         <h1>Food Ordering</h1>
-        <p class="subtitle">Enter the session code from the kiosk</p>
+        <p class="subtitle">Connecting to kiosk...</p>
         
-        <div class="input-group">
-          <input 
-            type="text" 
-            id="session-input" 
-            placeholder="ABCDEF" 
-            maxlength="6" 
-            autocomplete="off"
-            autocapitalize="characters"
-          >
-          <button id="connect-btn" class="btn btn-primary">Connect</button>
-        </div>
+        <div class="loading-spinner"></div>
         
         <p id="connect-error" class="error-message hidden"></p>
+        <p class="scan-hint">If you see an error, please scan the QR code on the kiosk again.</p>
       </div>
     </div>
     

@@ -126,31 +126,41 @@
    * @param {string} sessionId 
    */
   function generateQRCode(sessionId) {
-    // Mobile app URL with session ID
-    const mobileUrl = `http://localhost:3000/mobile/?session=${sessionId}`;
+    // Build mobile app URL dynamically using current host
+    const protocol = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port ? `:${window.location.port}` : '';
+    const mobileUrl = `${protocol}//${host}${port}/mobile/?session=${sessionId}`;
     
-    // Create QR code using a simple canvas-based approach
-    // For production, use a proper QR library
-    qrCodeContainer.innerHTML = `
-      <div style="padding: 20px; background: white; border-radius: 8px;">
-        <div style="font-size: 14px; color: #333; text-align: center; word-break: break-all;">
-          <strong>Session ID:</strong><br>${sessionId}
-        </div>
-        <hr style="margin: 10px 0;">
-        <div style="font-size: 12px; color: #666; text-align: center;">
-          Open mobile app and enter session code
-        </div>
-      </div>
-    `;
+    console.log('QR Code URL:', mobileUrl);
     
-    // Also try to use QRCode library if available
-    if (typeof QRCode !== 'undefined') {
-      qrCodeContainer.innerHTML = '';
-      new QRCode(qrCodeContainer, {
-        text: mobileUrl,
-        width: 150,
-        height: 150
-      });
+    // Clear container
+    qrCodeContainer.innerHTML = '';
+    
+    // Use qrcode-generator library (loaded from CDN)
+    if (typeof qrcode !== 'undefined') {
+      // Create QR code using qrcode-generator library
+      const qr = qrcode(0, 'M'); // Type 0 = auto, Error correction M
+      qr.addData(mobileUrl);
+      qr.make();
+      
+      // Create image from QR code
+      const qrImg = document.createElement('img');
+      qrImg.src = qr.createDataURL(6, 4); // cell size 6, margin 4
+      qrImg.alt = 'Scan this QR code with your phone';
+      qrImg.style.display = 'block';
+      qrImg.style.borderRadius = '8px';
+      qrCodeContainer.appendChild(qrImg);
+    } else {
+      // Fallback: show URL as text (should not happen if CDN loads)
+      console.error('QR code library not loaded!');
+      qrCodeContainer.innerHTML = `
+        <div style="padding: 20px; background: white; border-radius: 8px;">
+          <div style="font-size: 12px; color: #333; text-align: center; word-break: break-all;">
+            ${mobileUrl}
+          </div>
+        </div>
+      `;
     }
   }
   

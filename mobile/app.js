@@ -9,8 +9,6 @@
   // DOM Elements
   const connectScreen = document.getElementById('connect-screen');
   const mainScreen = document.getElementById('main-screen');
-  const sessionInput = document.getElementById('session-input');
-  const connectBtn = document.getElementById('connect-btn');
   const connectError = document.getElementById('connect-error');
   const headerTitle = document.getElementById('header-title');
   const connectionDot = document.querySelector('.connection-dot');
@@ -22,6 +20,7 @@
   // State
   let currentState = null;
   let menuData = null;
+  let sessionIdFromUrl = null;
   
   /**
    * Initialize the mobile app
@@ -29,15 +28,19 @@
   function init() {
     console.log('📱 Mobile App Starting...');
     
-    // Check for session in URL params
+    // Check for session in URL params (MANDATORY - no manual input allowed)
     const urlParams = new URLSearchParams(window.location.search);
-    const sessionFromUrl = urlParams.get('session');
+    sessionIdFromUrl = urlParams.get('session');
     
-    if (sessionFromUrl) {
-      sessionInput.value = sessionFromUrl;
-      // Auto-connect after a short delay
-      setTimeout(() => connectToSession(), 500);
+    if (!sessionIdFromUrl || sessionIdFromUrl.trim().length < 4) {
+      // No session ID in URL - show error, do NOT allow manual input
+      showError('No session code found. Please scan the QR code on the kiosk.');
+      console.error('Missing or invalid session parameter in URL');
+      return; // Stop initialization - cannot proceed without session
     }
+    
+    // Session ID found in URL - proceed with auto-connect
+    console.log('Session ID from URL:', sessionIdFromUrl);
     
     // Set up WebSocket callbacks
     MobileWSClient.setCallbacks({
@@ -54,34 +57,30 @@
       onListeningChange: handleListeningChange
     });
     
-    // Set up event listeners
-    connectBtn.addEventListener('click', connectToSession);
-    sessionInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') connectToSession();
-    });
-    
+    // Set up event listeners for main screen (not connect screen)
     voiceToggle.addEventListener('click', toggleVoice);
     speakBtn.addEventListener('click', handleMicClick);
     
     // Event delegation for content buttons
     contentArea.addEventListener('click', handleContentClick);
+    
+    // Auto-connect immediately using session from URL
+    connectToSession(sessionIdFromUrl);
   }
   
   /**
-   * Connect to session
+   * Connect to session using session ID from URL
+   * @param {string} sessionId - Session ID from URL parameter
    */
-  function connectToSession() {
-    const sessionId = sessionInput.value.trim().toUpperCase();
+  function connectToSession(sessionId) {
+    sessionId = sessionId.trim().toUpperCase();
     
     if (!sessionId || sessionId.length < 4) {
-      showError('Please enter a valid session code');
+      showError('Invalid session code. Please scan the QR code again.');
       return;
     }
     
-    hideError();
-    connectBtn.disabled = true;
-    connectBtn.textContent = 'Connecting...';
-    
+    console.log('Connecting to session:', sessionId);
     MobileWSClient.connect(sessionId);
   }
   
@@ -150,10 +149,11 @@
     console.error('Error:', message);
     
     if (mainScreen.classList.contains('hidden')) {
-      // Still on connect screen
+      // Still on connect screen - show error
       showError(message);
-      connectBtn.disabled = false;
-      connectBtn.textContent = 'Connect';
+      // Hide the loading spinner by adding a class
+      const spinner = document.querySelector('.loading-spinner');
+      if (spinner) spinner.style.display = 'none';
     } else {
       // On main screen
       VoiceAgent.speak('Error: ' + message);
@@ -169,9 +169,7 @@
     // Return to connect screen
     mainScreen.classList.add('hidden');
     connectScreen.classList.remove('hidden');
-    sessionInput.value = '';
-    connectBtn.disabled = false;
-    connectBtn.textContent = 'Connect';
+    showError('Kiosk disconnected. Please scan the QR code again.');
   }
   
   /**

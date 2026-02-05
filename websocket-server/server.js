@@ -195,6 +195,11 @@ wss.on('connection', (ws, req) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const clientType = url.searchParams.get('type'); // 'kiosk' or 'phone'
   let sessionId = url.searchParams.get('session');
+  
+  // Normalize session ID to uppercase for consistent lookup
+  if (sessionId) {
+    sessionId = sessionId.toUpperCase().trim();
+  }
 
   console.log(`New connection: type=${clientType}, session=${sessionId}`);
 

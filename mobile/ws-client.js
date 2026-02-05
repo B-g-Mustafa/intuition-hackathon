@@ -4,8 +4,10 @@
  */
 
 const MobileWSClient = (function() {
-  // Configuration
-  const WS_URL = 'ws://localhost:8080';
+  // Configuration - dynamically determine WebSocket URL based on current host
+  const WS_HOST = window.location.hostname || 'localhost';
+  const WS_PORT = 8080;
+  const WS_URL = `ws://${WS_HOST}:${WS_PORT}`;
   
   // State
   let socket = null;
